@@ -1,1 +1,18 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=results/dashboard.html"><title>打开联邦用电 Demo</title><p><a href="results/dashboard.html">打开已完成的联邦用电实验</a></p></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>联邦用电实验 · Federated home energy</title>
+  <script>
+    const destination = new URL('results/dashboard.html', location.href);
+    destination.search = location.search;
+    destination.hash = location.hash;
+    location.replace(destination.href);
+  </script>
+</head>
+<body>
+  <a href="results/dashboard.html?lang=zh-CN" lang="zh-CN">中文实验面板</a>
+  <a href="results/dashboard.html?lang=en" lang="en">English dashboard</a>
+</body>
+</html>

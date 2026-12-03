@@ -74,11 +74,21 @@ class Client:
     boundaries: tuple
 
 
-def load_clients(data_dir):
+def forecast_features(history, origin, mean, scale):
+    """Encode 48 prior hourly energy readings at a local forecast origin."""
+    dow, doy = origin.weekday(), origin.timetuple().tm_yday
+    calendar = [math.sin(2*math.pi*dow/7), math.cos(2*math.pi*dow/7),
+                math.sin(2*math.pi*doy/366), math.cos(2*math.pi*doy/366)]
+    return np.r_[(history-mean)/scale, calendar].astype('f4')
+
+
+def load_clients(data_dir, household_ids=None):
     data_dir = Path(data_dir)
     manifest = json.loads((data_dir / 'manifest.json').read_text(encoding='utf-8'))
     clients = []
     for i, info in enumerate(manifest['clients']):
+        if household_ids is not None and info['id'] not in household_ids:
+            continue
         path = data_dir / info['file']
         if hashlib.sha256(path.read_bytes()).hexdigest() != info['sha256']:
             raise ValueError(f'Data integrity check failed: {path}')
@@ -96,10 +106,7 @@ def load_clients(data_dir):
             if split is None:
                 continue
             dt = start + timedelta(hours=t)
-            dow, doy = dt.weekday(), dt.timetuple().tm_yday
-            calendar = [math.sin(2*math.pi*dow/7), math.cos(2*math.pi*dow/7),
-                        math.sin(2*math.pi*doy/366), math.cos(2*math.pi*doy/366)]
-            x = np.r_[(series[t-48:t]-mean)/scale, calendar].astype('f4')
+            x = forecast_features(series[t-48:t], dt, mean, scale)
             y = ((series[t:t+24]-mean)/scale).astype('f4')
             rows[split].append((x, y, series[t-24:t], t, dt.isoformat()))
         splits = {}

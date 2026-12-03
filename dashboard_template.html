@@ -1,34 +1,268 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grid / 联邦家庭用电实验</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title data-en="Federated Home Energy · Offline replay">家庭用电预测 · 离线回放</title>
 <style>
 :root{--ink:#142c30;--muted:#667b7f;--green:#167b66;--line:#dce7e3;--blue:#5275b7;--orange:#c48134}*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:var(--ink);font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif}header{background:#153e38;color:#fff;padding:32px max(calc((100vw - 1240px)/2),28px) 38px}header small{color:#a9cec1;letter-spacing:2px}h1{font-size:34px;font-weight:600;letter-spacing:-1px;margin:12px 0 8px}h2{font-size:18px;margin:0 0 5px}p{margin:8px 0;color:var(--muted)}header p{color:#c1d5cf;max-width:850px}.pill{display:inline-block;border:1px solid #709a8b;border-radius:30px;padding:4px 12px;font-size:12px;margin:8px 6px 0 0}.wrap{max-width:1296px;margin:auto;padding:26px 28px 45px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:22px}.stat strong{display:block;font-size:31px;letter-spacing:-1px;margin:8px 0 0}.stat span,.caption{color:var(--muted);font-size:12px}.section{margin-top:20px}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.topline{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}select,button{border:1px solid #cadbd4;background:#f6faf7;color:var(--ink);padding:8px 12px;border-radius:7px;font:inherit}button{cursor:pointer}button:hover{background:#e2f1e7}.pipeline{display:flex;gap:12px;align-items:center;justify-content:space-between}.node{flex:1;background:#f3f8f5;border-radius:9px;padding:14px}.node b{display:block}.arrow{color:var(--green);font-size:22px}.plot svg{width:100%;height:auto;display:block;margin-top:10px}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px}.roundbar{display:flex;gap:14px;align-items:center;margin:16px 0}input[type=range]{accent-color:var(--green);flex:1}.homes{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.home{padding:12px 10px;border:1px solid var(--line);border-radius:8px;background:#f9fbf9;font-size:12px}.home strong{display:block;font-size:17px}.home.active{border-color:var(--green);background:#e9f5ec}.home.dropped{border-color:#c38e53;background:#fff6e9}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px}td,th{padding:11px 8px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-weight:500}tr.highlight{background:#eef7f0}.note{border-left:3px solid #cda15e;padding:8px 14px;background:#fff9ef;color:#756041;font-size:12px;margin-top:14px}.barrow{display:flex;align-items:center;gap:10px;margin:14px 0}.bar{height:14px;border-radius:4px;background:var(--green)}.barrow span{min-width:92px;font-size:12px}.barrow b{font-size:12px;white-space:nowrap}.checklist{padding-left:20px;color:var(--muted);font-size:13px}footer{font-size:12px;color:var(--muted);margin-top:24px}a{color:var(--green)}@media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.pipeline{flex-direction:column;align-items:stretch}.arrow{display:none}.homes{grid-template-columns:repeat(3,1fr)}h1{font-size:28px}.wrap{padding:20px 14px}}
+
+header .language{display:flex;align-items:center;gap:8px;color:white;font-size:13px}.language select{padding:5px 9px}.tablebox{overflow-x:auto}.card{min-width:0}.roundbar{flex-wrap:wrap}select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #469d83;outline-offset:2px}
 </style></head><body>
-<header><small>MAIE 5532 · CAO JUN / ZHOU GUANXU</small><h1>家庭用电预测，协同学习。</h1><p>Federated Home Energy · <span id="cohortCount"></span> 户真实历史数据的小规模实验。过去 48 小时 → 未来 24 小时；展示训练结果、参与情况与设备约束。</p><span class="pill">真实数据 · Ausgrid</span><span class="pill">CPU / NumPy 仿真</span><span class="pill">离线实验回放</span></header>
-<main class="wrap"><div class="stats" id="stats"></div>
-<section class="card section"><h2>从家庭数据到共享模型</h2><p>每户单独保存数据与归一化参数；单进程模拟逻辑隔离。</p><div class="pipeline"><div class="node"><b>01 / 家庭客户端</b><span class="caption">小时 kWh · 时间切分 · 本地 MLP</span></div><span class="arrow">→</span><div class="node"><b>02 / 联邦协调器</b><span class="caption">部分参与 · 等权聚合 · 掉线与超时</span></div><span class="arrow">→</span><div class="node"><b>03 / 模型与预测</b><span class="caption">版本快照 · 压缩存储 · 24 小时预测</span></div></div></section>
-<div class="grid section"><section class="card"><div class="topline"><div><h2>训练过程</h2><span class="caption">验证集 MAE / kWh，越低越好</span></div></div><div class="plot" id="training"></div><div class="legend"><span><i style="background:#5275b7"></i>Uniform FedAvg</span><span><i style="background:#167b66"></i>资源感知调度</span></div><p id="trainingNote" class="caption"></p></section>
-<section class="card"><div class="topline"><div><h2>24 小时预测</h2><span class="caption" id="forecastDate"></span></div><select id="houseSelect" aria-label="选择家庭"></select></div><div class="plot" id="forecast"></div><div class="legend"><span><i style="background:#203e3c"></i>实际 GC 用电</span><span><i style="background:#167b66"></i>资源感知模型</span><span><i style="background:#c48134"></i>前日同期基线</span></div></section></div>
-<section class="card section"><div class="topline"><div><h2>联邦轮次回放</h2><span class="caption">绿色 = 成功返回 · 橙色 = 选中但掉线或超时 · 数字为累计贡献轮次</span></div><select id="strategy" aria-label="选择调度策略"><option value="resource">资源感知调度</option><option value="uniform">Uniform FedAvg</option></select></div><div class="roundbar"><button id="play">播放</button><input type="range" id="round" min="1" value="1" aria-label="训练轮次"><span id="roundLabel"></span></div><div class="homes" id="homes"></div><p id="roundInfo" class="caption"></p></section>
-<div class="grid section"><section class="card"><h2>同一测试集上的基线比较</h2><p class="caption">先逐户计算，再等权平均；worst 20% 为最差五分之一家庭的 MAE。</p><table><thead><tr><th>方法</th><th>MAE ↓</th><th>RMSE ↓</th><th>Worst 20% ↓</th></tr></thead><tbody id="metrics"></tbody></table><div class="note">测试集仅用于最终报告；常规模型按验证集选择轮次。单种子结果不能证明普遍优势，集中式与 local-only 并非等 FLOPs 对照。</div></section>
-<section class="card"><h2>模型压缩与效率</h2><p class="caption">实际序列化文件大小 / 同机 batch-1 推理测量</p><div id="compression"></div><p id="efficiency" class="caption"></p><div class="note">INT8 仅量化权重存储，加载后恢复 FP32 运算；不宣称 INT8 推理加速。通信统计仅包含模型张量，不含网络或加密协议开销。</div></section></div>
-<section class="card section"><h2>实验边界与后续接入</h2><ul class="checklist"><li>数据为澳大利亚装有光伏的家庭，目标仅为 GC 一般用电，不代表总负载或伦敦住户；无未来值插补。</li><li>设备速度、在线率、网络和 5 秒默认截止时间是仿真假设，实测运行耗时单独记录。</li><li>本版未实现 Flower 网络传输、SecAgg+、TLS、断点续训或真实边缘部署。</li><li>可选 Gaussian/RDP 教学模式演示裁剪、噪声和预算停止；公开种子与未保护评估输出使其不构成正式隐私保证。</li><li>后续：Flower + PyTorch、真实安全聚合、隐私会计验证、整数推理运行时、30 户与多种子实验。</li></ul><p id="privacy" class="caption"></p></section>
-<footer>数据：<a href="https://unsw-ceem.github.io/DARTH-docs/ausgrid300/">Ausgrid 数据说明</a> · <a href="https://github.com/rockey-abhishek/Ausgrid-Dataset">归档镜像</a> · <a href="https://proceedings.mlr.press/v54/mcmahan17a.html">FedAvg</a> · 详细数值：同目录 results.json / metrics.csv。可离线打开，无外部脚本或字体。</footer></main>
+<header>
+  <div class="topline">
+    <small>MAIE 5532 · CAO JUN / ZHOU GUANXU</small>
+    <label class="language"><span data-en="Language">语言</span>
+      <select id="language"><option lang="zh-CN" value="zh-CN">中文</option><option lang="en" value="en">English</option></select>
+    </label>
+  </div>
+  <h1 data-en="Federated household energy forecasting">家庭用电联邦预测</h1>
+  <p id="description"></p>
+  <span class="pill" data-en="Ausgrid meter data">Ausgrid 电表数据</span>
+  <span class="pill" data-en="CPU / NumPy simulation">CPU / NumPy 仿真</span>
+  <span class="pill" data-en="Offline experiment replay">离线实验回放</span>
+</header>
+<main class="wrap">
+<div class="stats" id="stats"></div>
+<section class="card section">
+  <h2 data-en="From household data to a shared model">从家庭数据到共享模型</h2>
+  <p data-en="Each household keeps its readings and normalization parameters in a separate logical store within the simulation process.">每户单独保存数据与归一化参数，在单进程中模拟逻辑隔离。</p>
+  <div class="pipeline">
+    <div class="node"><b data-en="01 / Household client">01 / 家庭客户端</b><span class="caption" data-en="Hourly kWh · chronological splits · local MLP">小时 kWh · 时间切分 · 本地 MLP</span></div>
+    <span class="arrow">→</span>
+    <div class="node"><b data-en="02 / FL coordinator">02 / 联邦协调器</b><span class="caption" data-en="Partial participation · equal weights · dropouts and timeouts">部分参与 · 等权聚合 · 掉线与超时</span></div>
+    <span class="arrow">→</span>
+    <div class="node"><b data-en="03 / Model and forecasts">03 / 模型与预测</b><span class="caption" data-en="Versioned snapshots · weight compression · 24-hour forecasts">版本快照 · 权重压缩 · 24 小时预测</span></div>
+  </div>
+</section>
+<div class="grid section">
+  <section class="card">
+    <h2 data-en="Training progress">训练过程</h2>
+    <span class="caption" data-en="Validation MAE in kWh (lower is better)">验证集 MAE（kWh，越低越好）</span>
+    <div class="plot" id="training"></div>
+    <div class="legend"><span><i style="background:#5275b7"></i><span data-en="Uniform FedAvg">均匀抽样 FedAvg</span></span><span><i style="background:#167b66"></i><span data-en="Resource-aware scheduling">资源感知调度</span></span></div>
+    <p id="trainingNote" class="caption"></p>
+  </section>
+  <section class="card">
+    <div class="topline">
+      <div><h2 data-en="24-hour forecast">24 小时预测</h2><span class="caption" id="forecastDate"></span></div>
+      <select id="houseSelect" aria-label="选择家庭" data-en-label="Select household"></select>
+    </div>
+    <div class="plot" id="forecast"></div>
+    <div class="legend">
+      <span><i style="background:#203e3c"></i><span data-en="Metered GC energy">实际 GC 用电</span></span>
+      <span><i style="background:#167b66"></i><span data-en="Resource-aware model">资源感知模型</span></span>
+      <span><i style="background:#c48134"></i><span data-en="Previous-day baseline">前日同期基线</span></span>
+    </div>
+  </section>
+</div>
+<section class="card section">
+  <div class="topline">
+    <div><h2 data-en="Federated round replay">联邦轮次回放</h2>
+      <span class="caption" data-en="Green indicates a returned update. Orange indicates a dropout or timeout. Counts show successful rounds to date.">绿色表示成功返回，橙色表示选中后掉线或超时。数字为累计成功贡献轮次。</span></div>
+    <select id="strategy" aria-label="选择调度策略" data-en-label="Select scheduling policy">
+      <option value="resource" data-en="Resource-aware scheduling">资源感知调度</option>
+      <option value="uniform" data-en="Uniform FedAvg">均匀抽样 FedAvg</option>
+    </select>
+  </div>
+  <div class="roundbar"><button id="play" type="button">播放</button><input type="range" id="round" min="1" value="1" aria-label="训练轮次" data-en-label="Training round"><span id="roundLabel"></span></div>
+  <div class="homes" id="homes"></div><p id="roundInfo" class="caption"></p>
+</section>
+<div class="grid section">
+  <section class="card">
+    <h2 data-en="Baselines on the same test set">同一测试集上的基线比较</h2>
+    <p class="caption" data-en="Metrics are calculated for each household, then averaged with equal weights. Worst 20% is the mean MAE of the highest-error households.">先逐户计算，再等权平均。“最差 20%”为误差最高五分之一家庭的平均 MAE。</p>
+    <div class="tablebox"><table><thead><tr><th data-en="Method">方法</th><th>MAE ↓</th><th>RMSE ↓</th><th data-en="Worst 20% ↓">最差 20% ↓</th></tr></thead><tbody id="metrics"></tbody></table></div>
+    <div class="note" data-en="The test set is reserved for final reporting. Standard models select a round using validation data. Results reflect one seed. The centralized and local-only baselines use different compute budgets.">测试集仅用于最终报告，常规模型按验证集选择轮次。结果来自单个种子。集中式与仅本地训练的计算量并未配平。</div>
+  </section>
+  <section class="card">
+    <h2 data-en="Model compression and efficiency">模型压缩与效率</h2>
+    <p class="caption" data-en="Serialized file sizes and batch-1 inference on the same machine">实际序列化文件大小及同机单样本推理测量</p>
+    <div id="compression"></div><p id="efficiency" class="caption"></p>
+    <div class="note" data-en="This archived experiment stores INT8 weights and restores them to FP32 for inference. Communication counts include model tensors only, excluding network and cryptographic overhead.">本次归档实验仅采用 INT8 权重存储，推理时恢复为 FP32 运算。通信统计仅包含模型张量，不含网络或加密协议开销。</div>
+  </section>
+</div>
+<section class="card section">
+  <h2 data-en="Scope of this archived experiment">本次归档实验的范围</h2>
+  <ul class="checklist">
+    <li data-en="Australian solar households supply the general consumption (GC) readings. The target excludes other loads. No missing values were filled from future readings.">数据来自澳大利亚装有光伏的家庭，目标为 GC 一般用电，不代表家庭总负载或伦敦住户。未使用未来值插补。</li>
+    <li id="simulationNote"></li>
+    <li data-en="This replay uses a single-process simulator. Flower networking, SecAgg+, TLS, training recovery and physical edge deployment are outside this version.">本次回放使用单进程仿真，本版本未实现 Flower 网络传输、SecAgg+、TLS、断点续训或实物边缘部署。</li>
+    <li data-en="The optional Gaussian/RDP teaching mode demonstrates clipping, noise and budget stopping. It uses seeded noise and unprotected evaluation outputs, so it offers no formal privacy guarantee.">可选的 Gaussian/RDP 教学模式演示裁剪、噪声和预算停止。公开种子与未保护的评估输出使其不构成正式隐私保证。</li>
+    <li data-en="The original follow-up plan covered Flower with PyTorch, secure aggregation, privacy-accounting checks, an integer runtime, 30 households and multiple seeds.">原后续计划包括 Flower 与 PyTorch、真实安全聚合、隐私会计验证、整数推理、30 户与多种子实验。</li>
+  </ul>
+  <p id="privacy" class="caption"></p>
+</section>
+<footer><span data-en="Sources">数据来源</span> · <a href="https://unsw-ceem.github.io/DARTH-docs/ausgrid300/" data-en="Ausgrid data notes">Ausgrid 数据说明</a> · <a href="https://github.com/rockey-abhishek/Ausgrid-Dataset" data-en="Archive mirror">归档镜像</a> · <a href="https://proceedings.mlr.press/v54/mcmahan17a.html">FedAvg</a> · <span data-en="Detailed results are in results.json and metrics.csv in this directory. This replay works offline.">详细数值见同目录的 results.json 与 metrics.csv。本回放可离线打开。</span></footer>
+</main>
 <script>
 const D=__RESULT_JSON__;
-const $=id=>document.getElementById(id), f=(x,n=4)=>Number(x).toFixed(n), ex=D.experiments;
-$('cohortCount').textContent=D.manifest.clients.length;
-function chart(id, series, labels, unit){const W=560,H=240,L=49,R=12,T=20,B=34;let all=series.flatMap(s=>s.data);let max=Math.max(...all)*1.10||1;let min=0;let n=Math.max(...series.map(s=>s.data.length));const px=i=>L+i*(W-L-R)/Math.max(n-1,1),py=y=>H-B-(y-min)/(max-min)*(H-T-B);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit}"><text x="${L}" y="12" fill="#667b7f" font-size="10">${unit}</text>`;for(let i=0;i<=4;i++){let v=max*i/4,y=py(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e5ede8"/><text x="${L-8}" y="${y+3}" text-anchor="end" fill="#667b7f" font-size="10">${v.toFixed(2)}</text>`;}series.forEach(a=>{s+=`<polyline fill="none" stroke="${a.color}" stroke-width="2.4" points="${a.data.map((v,i)=>`${px(i)},${py(v)}`).join(' ')}"/>`;});[0,Math.floor((n-1)/2),n-1].forEach(i=>{s+=`<text x="${px(i)}" y="${H-10}" text-anchor="end" fill="#667b7f" font-size="11">${labels(i)}</text>`;});$(id).innerHTML=s+'</svg>';}
-const ratio=D.compression.fp32_bytes/D.compression.int8_storage_bytes;
-$('stats').innerHTML=[['真实家庭',D.manifest.clients.length,`${D.manifest.clients[0].hours/24} 天 · 独立客户端`],['训练数据包',f(D.manifest.prepared_bytes/1024,1)+' KiB',`${D.manifest.clients.length} 个压缩 NPZ 的合计大小`],['联邦测试 MAE',f(ex.resource.test.mae),'kWh / 小时 · 资源感知模型'],['权重文件缩小',f(ratio,2)+'×','FP32 → INT8 存储']].map(([a,b,c])=>`<div class="card stat"><span>${a}</span><strong>${b}</strong><span>${c}</span></div>`).join('');
-chart('training',[{data:ex.uniform.history.map(r=>r.validation_mae),color:'#5275b7'},{data:ex.resource.history.map(r=>r.validation_mae),color:'#167b66'}],i=>'Round '+(i+1),'MAE / kWh');
-$('trainingNote').textContent=`资源感知模型选择第 ${ex.resource.selected_round} 轮；参数 ${D.parameters.toLocaleString()} 个。实际总运行 ${f(D.total_wall_seconds,2)} 秒。`;
-$('houseSelect').innerHTML=D.forecasts.map(c=>`<option value="${c.id}">Home ${String(c.id).padStart(3,'0')} · ${c.profile}</option>`).join('');
-function forecast(){let c=D.forecasts.find(c=>c.id==$('houseSelect').value);$('forecastDate').textContent=c.date.slice(0,10)+' · 首个测试日 · kWh/小时';chart('forecast',[{data:c.actual,color:'#203e3c'},{data:c.resource,color:'#167b66'},{data:c.persistence,color:'#c48134'}],i=>String(i).padStart(2,'0')+':00','Hourly GC energy / kWh');} $('houseSelect').onchange=forecast;forecast();
-function round(){let e=ex[$('strategy').value],r=e.history[+$('round').value-1];$('roundLabel').textContent=`${r.round} / ${e.history.length}`;$('homes').innerHTML=D.forecasts.map((c,i)=>`<div class="home ${r.survivors.includes(c.id)?'active':r.selected.includes(c.id)?'dropped':''}">Home ${String(c.id).padStart(3,'0')} · ${c.profile}<strong>${r.counts[i]} <span class="caption">轮</span></strong></div>`).join('');$('roundInfo').textContent=`${r.status==='aggregated'?'聚合成功':'参与不足，本轮中止'} · 覆盖率 ${f(r.coverage*100,0)}% · 累计仿真 ${f(r.simulated_seconds,2)} 秒 · 张量通信 ${f(r.payload_bytes/1024,1)} KB · 本轮实际执行 ${f(r.measured_wall_seconds,3)} 秒`;}
-function strategy(){let n=ex[$('strategy').value].history.length;$('round').max=n;$('round').value=Math.min(+$('round').value,n);round();}$('strategy').onchange=strategy;$('round').oninput=round;strategy();let timer=null;$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='播放';}else{if(+$('round').value===+$('round').max)$('round').value=1;$('play').textContent='暂停';timer=setInterval(()=>{round();if(+$('round').value>=+$('round').max){clearInterval(timer);timer=null;$('play').textContent='播放';}else $('round').value=+$('round').value+1;},450);}};
-const names={persistence:'前日同期',local_only:'Local-only MLP',centralized:'集中式参考',uniform:'Uniform FedAvg',resource:'资源感知 FedAvg',privacy_demo:'噪声教学实验'};
-$('metrics').innerHTML=[...Object.entries(D.baselines),...Object.entries(ex).map(([k,v])=>[k,v.test])].map(([k,s])=>`<tr class="${k==='resource'?'highlight':''}"><td>${names[k]}</td><td>${f(s.mae)}</td><td>${f(s.rmse)}</td><td>${f(s.worst_quintile_mae)}</td></tr>`).join('');
-let c=D.compression;$('compression').innerHTML=[['FP32',c.fp32_bytes],['INT8 存储',c.int8_storage_bytes]].map(([k,b])=>`<div class="barrow"><span>${k}</span><div class="bar" style="width:${b/c.fp32_bytes*55}%"></div><b>${f(b/1024,2)} KB</b></div>`).join('')+`<p class="caption">压缩后 MAE ${f(c.int8_storage_test.mae)}，变化 ${f((c.int8_storage_test.mae/c.fp32_test.mae-1)*100,3)}%。<br>FP32 推理 median / p95：${f(c.latency.fp32.median_ms,4)} / ${f(c.latency.fp32.p95_ms,4)} ms。</p>`;
-const ur=ex.uniform.history.at(-1),rr=ex.resource.history.at(-1);$('efficiency').textContent=`相同资源轨迹下，总仿真耗时：Uniform ${f(ur.simulated_seconds,2)} 秒，资源感知 ${f(rr.simulated_seconds,2)} 秒。这不是达到相同精度目标所需时间。`;
-$('privacy').textContent=ex.privacy_demo?`教学模式执行 ${ex.privacy_demo.releases} 次发布；形式会计 ε=${f(ex.privacy_demo.epsilon_demo,3)}，δ=10⁻⁵；预算停止：${ex.privacy_demo.privacy_budget_stopped?'是':'否'}。此数值不是本报告的隐私保证。`:'此次默认实验未启用 DP；不报告 ε 或隐私保证。';
+function replay() {
+  const $ = id => document.getElementById(id);
+  const f = (n, places = 4) => Number(n).toFixed(places);
+  const ex = D.experiments;
+  const zh = 'zh-CN';
+  const key = 'energy-fl-language';
+  const valid = value => value === zh || value === 'en';
+  const explicit = new URL(location.href).searchParams.get('lang');
+  let language = zh;
+  if (valid(explicit)) language = explicit;
+  else {
+    try { if (localStorage.getItem(key) === 'en') language = 'en'; }
+    catch { /* Standalone file previews can disable storage. */ }
+  }
+  const t = (chinese, english) => language === 'en' ? english : chinese;
+  const staticText = Array.from(document.querySelectorAll('[data-en]'),
+    node => [node, node.textContent]);
+  const ariaText = Array.from(document.querySelectorAll('[data-en-label]'),
+    node => [node, node.getAttribute('aria-label')]);
+  let timer = null;
+
+  function translateStatic() {
+    document.documentElement.lang = language;
+    $('language').value = language;
+    for (const [node, original] of staticText) node.textContent = t(original, node.dataset.en);
+    for (const [node, original] of ariaText) node.setAttribute('aria-label', t(original, node.dataset.enLabel));
+  }
+  function homeName(c) {
+    const tiers = {Low: t('低档', 'Low'), Medium: t('中档', 'Medium'), High: t('高档', 'High')};
+    return `${t('家庭', 'Home')} ${String(c.id).padStart(3,'0')} · ${tiers[c.profile]}`;
+  }
+  function chart(id, series, labels, unit){const W=560,H=240,L=49,R=12,T=20,B=34;let all=series.flatMap(s=>s.data);let max=Math.max(...all)*1.10||1;let min=0;let n=Math.max(...series.map(s=>s.data.length));const px=i=>L+i*(W-L-R)/Math.max(n-1,1),py=y=>H-B-(y-min)/(max-min)*(H-T-B);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit}"><text x="${L}" y="12" fill="#667b7f" font-size="10">${unit}</text>`;for(let i=0;i<=4;i++){let v=max*i/4,y=py(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e5ede8"/><text x="${L-8}" y="${y+3}" text-anchor="end" fill="#667b7f" font-size="10">${v.toFixed(2)}</text>`;}series.forEach(a=>{s+=`<polyline fill="none" stroke="${a.color}" stroke-width="2.4" points="${a.data.map((v,i)=>`${px(i)},${py(v)}`).join(' ')}"/>`;});[0,Math.floor((n-1)/2),n-1].forEach(i=>{s+=`<text x="${px(i)}" y="${H-10}" text-anchor="end" fill="#667b7f" font-size="11">${labels(i)}</text>`;});$(id).innerHTML=s+'</svg>';}
+  function renderSummary() {
+    const homes = D.manifest.clients.length;
+    const days = D.manifest.clients[0].hours / 24;
+    const ratio = D.compression.fp32_bytes / D.compression.int8_storage_bytes;
+    $('description').textContent = t(
+      `基于 ${homes} 户真实历史数据，用过去 48 小时的用电量预测未来 24 小时。可查看训练结果、家庭参与情况和设备约束。`,
+      `Historical readings from ${homes} households. The model uses 48 hours of consumption to forecast the next 24. Explore training, participation and device constraints.`);
+    const stats = [
+      [t('真实家庭', 'Metered households'), homes, t(`${days} 天 · 独立客户端`, `${days} days · separate clients`)],
+      [t('训练数据包', 'Dataset size'), `${f(D.manifest.prepared_bytes/1024,1)} KiB`, t(`${homes} 个压缩 NPZ 文件`, `${homes} compressed NPZ files`)],
+      [t('联邦测试 MAE', 'Federated test MAE'), f(ex.resource.test.mae), t('kWh / 小时 · 资源感知模型', 'kWh per hour · resource-aware model')],
+      [t('权重文件压缩比', 'Weight compression ratio'), `${f(ratio,2)}×`, t('FP32 → INT8 存储', 'FP32 → INT8 storage')]
+    ];
+    $('stats').innerHTML = stats.map(([label,value,note]) =>
+      `<div class="card stat"><span>${label}</span><strong>${value}</strong><span>${note}</span></div>`).join('');
+    chart('training', [
+      {data: ex.uniform.history.map(r => r.validation_mae), color:'#5275b7'},
+      {data: ex.resource.history.map(r => r.validation_mae), color:'#167b66'}
+    ], i => t(`第 ${i+1} 轮`, `Round ${i+1}`), t('验证 MAE / kWh', 'Validation MAE / kWh'));
+    const count = D.parameters.toLocaleString(language);
+    const wall = f(D.total_wall_seconds,2);
+    $('trainingNote').textContent = t(
+      `资源感知模型选用第 ${ex.resource.selected_round} 轮，共 ${count} 个参数，总实际运行时间 ${wall} 秒。`,
+      `The resource-aware model uses round ${ex.resource.selected_round} and has ${count} parameters. Total wall time: ${wall} s.`);
+    const deadline = D.config.deadline;
+    $('simulationNote').textContent = t(
+      `设备速度、在线率、网络和 ${deadline} 秒截止时间为仿真假设。实际运行耗时单独测量。`,
+      `Device speed, availability, network conditions and the ${deadline} s deadline are simulated. Wall time is measured separately.`);
+  }
+  function renderForecast() {
+    const c = D.forecasts.find(c => String(c.id) === $('houseSelect').value);
+    $('forecastDate').textContent = `${c.date.slice(0,10)} · ${t('首个测试日 · kWh/小时', 'First test day · kWh/hour')}`;
+    chart('forecast', [
+      {data:c.actual,color:'#203e3c'}, {data:c.resource,color:'#167b66'}, {data:c.persistence,color:'#c48134'}
+    ], i => String(i).padStart(2,'0') + ':00', t('每小时 GC 用电 / kWh', 'Hourly GC energy / kWh'));
+  }
+  function renderRound() {
+    const e = ex[$('strategy').value];
+    const r = e.history[Number($('round').value)-1];
+    $('roundLabel').textContent = `${r.round} / ${e.history.length}`;
+    $('round').setAttribute('aria-valuetext', t(`第 ${r.round} 轮，共 ${e.history.length} 轮`, `Round ${r.round} of ${e.history.length}`));
+    $('homes').innerHTML = D.forecasts.map((c,i) => {
+      const active = r.survivors.includes(c.id);
+      const dropped = !active && r.selected.includes(c.id);
+      const state = active ? t('成功返回','Update returned') : dropped ? t('掉线或超时','Dropped or timed out') : t('未选中','Not selected');
+      const n = r.counts[i];
+      return `<div class="home ${active?'active':dropped?'dropped':''}" title="${state}">${homeName(c)}<strong>${n} <span class="caption">${t('轮',n===1?'round':'rounds')}</span></strong><span>${state}</span></div>`;
+    }).join('');
+    const status = r.status === 'aggregated' ? t('聚合成功','Aggregated') : t('参与不足，本轮中止','Round aborted: too few participants');
+    const coverage = f(r.coverage*100,0), elapsed = f(r.simulated_seconds,2), bytes = f(r.payload_bytes/1024,1), wall = f(r.measured_wall_seconds,3);
+    $('roundInfo').textContent = `${status} · ` + t(
+      `覆盖率 ${coverage}% · 累计仿真 ${elapsed} 秒 · 张量通信 ${bytes} KiB · 本轮实际执行 ${wall} 秒`,
+      `Coverage ${coverage}% · simulated time to date ${elapsed} s · tensor traffic ${bytes} KiB · round wall time ${wall} s`);
+  }
+  function renderPlaybackLabel() {
+    $('play').textContent = timer === null ? t('播放','Play') : t('暂停','Pause');
+  }
+  function syncStrategy() {
+    const max = ex[$('strategy').value].history.length;
+    $('round').max = max;
+    $('round').value = Math.min(Number($('round').value), max);
+    renderRound();
+  }
+  function stopPlayback() {
+    clearInterval(timer);
+    timer = null;
+    renderPlaybackLabel();
+  }
+  function togglePlayback() {
+    if (timer !== null) { stopPlayback(); return; }
+    const slider = $('round');
+    if (Number(slider.value) >= Number(slider.max)) slider.value = 1;
+    renderRound();
+    timer = setInterval(() => {
+      slider.value = Math.min(Number(slider.value)+1, Number(slider.max));
+      renderRound();
+      if (slider.value === slider.max) stopPlayback();
+    },450);
+    renderPlaybackLabel();
+  }
+  function renderResults() {
+    const names = {
+      persistence:t('前日同期','Previous day'), local_only:t('仅本地 MLP','Local-only MLP'),
+      centralized:t('集中式参考','Centralized reference'), uniform:t('均匀抽样 FedAvg','Uniform FedAvg'),
+      resource:t('资源感知 FedAvg','Resource-aware FedAvg'), privacy_demo:t('噪声教学实验','Noise demonstration')
+    };
+    const rows = [...Object.entries(D.baselines), ...Object.entries(ex).map(([k,v]) => [k,v.test])];
+    $('metrics').innerHTML = rows.map(([k,s]) => `<tr class="${k==='resource'?'highlight':''}"><td>${names[k]}</td><td>${f(s.mae)}</td><td>${f(s.rmse)}</td><td>${f(s.worst_quintile_mae)}</td></tr>`).join('');
+    const c = D.compression;
+    const bars = [['FP32',c.fp32_bytes],[t('INT8 存储','INT8 storage'),c.int8_storage_bytes]];
+    const mae = f(c.int8_storage_test.mae);
+    const change = f((c.int8_storage_test.mae/c.fp32_test.mae-1)*100,3);
+    const p50 = f(c.latency.fp32.median_ms,4), p95 = f(c.latency.fp32.p95_ms,4);
+    $('compression').innerHTML = bars.map(([k,b])=>`<div class="barrow"><span>${k}</span><div class="bar" style="width:${b/c.fp32_bytes*55}%"></div><b>${f(b/1024,2)} KiB</b></div>`).join('')+
+      `<p class="caption">${t(`压缩后 MAE 为 ${mae}，变化 ${change}%。`,`MAE after compression: ${mae} (${change}% change).`)}<br>${t('FP32 推理中位数 / p95','FP32 inference median / p95')}: ${p50} / ${p95} ms.</p>`;
+    const uniform = f(ex.uniform.history.at(-1).simulated_seconds,2), resource = f(ex.resource.history.at(-1).simulated_seconds,2);
+    $('efficiency').textContent = t(
+      `同一资源轨迹下的总仿真时间为均匀抽样 ${uniform} 秒、资源感知 ${resource} 秒。此处比较完整训练过程耗时。`,
+      `Total simulated time on the same resource trace: uniform ${uniform} s, resource-aware ${resource} s. Times cover each full run.`);
+    const dp = ex.privacy_demo;
+    if (dp) {
+      const epsilon = f(dp.epsilon_demo,3);
+      const stopped = dp.privacy_budget_stopped ? t('是','yes') : t('否','no');
+      $('privacy').textContent = t(
+        `教学模式执行 ${dp.releases} 次发布。会计示例 ε=${epsilon}、δ=10⁻⁵，预算停止：${stopped}。该示例不提供隐私保证。`,
+        `Teaching mode made ${dp.releases} releases. Example accounting: ε=${epsilon}, δ=10⁻⁵. Budget stop: ${stopped}. These figures carry no privacy guarantee.`);
+    } else {
+      $('privacy').textContent = t('此次实验未启用差分隐私，不报告 ε 或隐私保证。','Differential privacy was disabled for this run. No ε or privacy guarantee is reported.');
+    }
+  }
+  function renderPage() {
+    translateStatic();
+    renderSummary();
+    const select = $('houseSelect');
+    if (!select.options.length) {
+      for (const c of D.forecasts) select.add(new Option('', String(c.id)));
+    }
+    D.forecasts.forEach((c,i) => {select.options[i].textContent = homeName(c);});
+    renderForecast();
+    syncStrategy();
+    renderPlaybackLabel();
+    renderResults();
+  }
+  $('language').onchange = event => {
+    language = event.target.value;
+    try { localStorage.setItem(key, language); } catch {}
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', language);
+      try { history.replaceState(null, '', url); } catch {}
+    }
+    renderPage();
+  };
+  $('houseSelect').onchange = renderForecast;
+  $('strategy').onchange = syncStrategy;
+  $('round').oninput = renderRound;
+  $('play').onclick = togglePlayback;
+  renderPage();
+}
+replay();
 </script></body></html>
