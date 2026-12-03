@@ -37,6 +37,10 @@ python -m venv .venv
 
 打开 <http://127.0.0.1:8767/>。网页每秒更新已提交轮次、MAE、通信载荷、隐私预算、参与公平性和训练记录。输出目录由控制器锁定；已有训练须加 `--resume` 或使用新目录。
 
+实时监控和离线回放都可以在页面上方选择 **中文 / English**。首次打开默认中文，浏览器允许本地存储时会记住选择。分享链接时可在网址末尾加 `?lang=en` 或 `?lang=zh-CN` 指定语言。
+
+Both dashboards offer Chinese and English. Use the language menu at the top, or open the live monitor with `?lang=en`. For a standalone replay, open `results/dashboard.html` and select **English**.
+
 Windows 可用 `./start_system.ps1 -Output system_runs/cohort -Open`（默认 cohort）同时运行训练和监控；训练结束后按 Enter 关闭监控。端口已占用时用 `-MonitorPort 8768`。若脚本策略不允许运行，直接使用 Python 命令，无需修改系统策略。macOS/Linux 将 Python 路径换成 `.venv/bin/python`。
 
 ## 使用你的 GPU
