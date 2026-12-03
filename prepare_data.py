@@ -9,6 +9,7 @@ import urllib.request
 import zipfile
 from datetime import datetime, timedelta
 import numpy as np
+from energy_fl.manifest import checked_household_ids
 
 ROOT = Path(__file__).resolve().parent
 URL = 'https://raw.githubusercontent.com/rockey-abhishek/Ausgrid-Dataset/main/Data.zip'
@@ -19,6 +20,8 @@ MEMBER = 'RawData/2012-2013 Solar home electricity data v2.csv'
 def build(archive, output, clients=10, days=365, exclude_ids=None):
     if not 2 <= clients <= 300 or not 60 <= days <= 365:
         raise ValueError('Use 2..300 homes and 60..365 days.')
+    if exclude_ids is not None:
+        exclude_ids = checked_household_ids(list(exclude_ids))
     archive, output = Path(archive), Path(output)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     if digest != ARCHIVE_SHA256:
@@ -106,5 +109,8 @@ if __name__ == '__main__':
         archive.write_bytes(payload)
     if not archive.exists():
         p.error('Use --download or --archive PATH; prepared data is already bundled for the default demo.')
-    excluded={c['id'] for c in json.loads(args.exclude_manifest.read_text(encoding='utf-8'))['clients']} if args.exclude_manifest else None
+    excluded = None
+    if args.exclude_manifest:
+        manifest = json.loads(args.exclude_manifest.read_text(encoding='utf-8'))
+        excluded = [client['id'] for client in manifest['clients']]
     build(archive, args.output, args.clients, args.days, excluded)

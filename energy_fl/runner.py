@@ -11,6 +11,7 @@ import sys
 import time
 import numpy as np
 from engine import initial_model, flatten, PROFILES
+from .manifest import verified_manifest
 from .privacy import spent, privatize
 from .state import RunStore, atomic_json, fingerprint
 from .scheduler import plan, fairness, epoch_cost
@@ -75,16 +76,9 @@ def _run(config, output, resume, stop_after, calibration):
     from .protocol import aggregate_round, evaluate
     logging.getLogger('flwr').setLevel(logging.ERROR)
     store = RunStore(output)
-    manifest = json.loads((Path(config['data'])/'manifest.json').read_text(encoding='utf-8'))
+    store.check_start(resume)
+    manifest = verified_manifest(config['data'])
     ids = [c['id'] for c in manifest['clients']]
-    if len(ids) < 3: raise ValueError('At least three households are required')
-    # Verify every input, including clients not selected in the first round.
-    for item in manifest['clients']:
-        if hashlib.sha256((Path(config['data'])/item['file']).read_bytes()).hexdigest() != item['sha256']:
-            raise ValueError('Dataset checksum mismatch')
-    if store.path.exists() and not resume:
-        raise ValueError('Output already contains a run; use --resume or a new output path')
-    if resume and not store.path.exists(): raise ValueError('No checkpoint to resume')
     calibration_file = output/'calibration.json'
     if calibration is None:
         if resume:

@@ -2,12 +2,12 @@
 import argparse
 from contextlib import redirect_stdout
 import csv
-import hashlib
 import json
 from pathlib import Path
 import time
 import numpy as np
 from engine import load_clients, baseline_models, score, unflatten
+from .manifest import verified_manifest
 from .runner import run, DEFAULTS
 from .state import atomic_json, RunStore, fingerprint
 
@@ -25,10 +25,7 @@ def execute(folder, cfg, calibration):
     if (folder/'summary.json').exists():
         saved=json.loads((folder/'summary.json').read_text(encoding='utf-8'))
         if saved['status'] in ('completed','privacy_budget_exhausted'):
-            manifest=json.loads((Path(cfg['data'])/'manifest.json').read_text(encoding='utf-8'))
-            for item in manifest['clients']:
-                if hashlib.sha256((Path(cfg['data'])/item['file']).read_bytes()).hexdigest()!=item['sha256']:
-                    raise ValueError('Cached run dataset checksum mismatch')
+            manifest=verified_manifest(cfg['data'])
             public_config={k:v for k,v in {**DEFAULTS,**cfg}.items() if k not in ('data','initial_model')}
             public_config['initial_model_sha256']=None
             if cfg.get('initial_model'):

@@ -1,0 +1,70 @@
+{
+  "seeds": [
+    301,
+    302,
+    303
+  ],
+  "dropout_probabilities": [
+    0.08,
+    0.25,
+    0.45
+  ],
+  "policies": [
+    "uniform",
+    "cohort"
+  ],
+  "base_config": {
+    "rounds": 30,
+    "clients_per_round": 10,
+    "epochs": 2,
+    "batch": 32,
+    "lr": 0.03,
+    "seed": 42,
+    "policy": "resource",
+    "adaptive_epochs": false,
+    "adaptive_batch": false,
+    "dropout": 0.08,
+    "deadline": 1.0,
+    "clip": 0.5,
+    "sigma": 0.0,
+    "delta": 1e-05,
+    "epsilon_budget": 8.0,
+    "threshold": 0.67,
+    "secure": true,
+    "backend": "numpy",
+    "workers": 1,
+    "validation_target": 0.29,
+    "evaluation": "full",
+    "initial_model": null,
+    "data": "data30"
+  },
+  "paired_by": "seed and dropout probability",
+  "dataset_manifest_sha256": "29e1b38772cbb4aeb08795ef733cae20d6a8de217cf03a819a9ef1edf36cfa81",
+  "cpu_calibration": {
+    "backend": "numpy",
+    "samples": 253,
+    "batch": 32,
+    "repeats": 5,
+    "epoch_seconds": 0.0004987000720575452,
+    "p95_epoch_seconds": 0.000606579938903451,
+    "epoch_seconds_by_batch": {
+      "16": 0.0010849999962374568,
+      "32": 0.0004987000720575452
+    },
+    "worker_rss_mb": 63.3203125,
+    "workload": "public synthetic tensors; excludes initialization",
+    "tensor_working_set_mb": 0.1208038330078125
+  },
+  "primary_outcomes": [
+    "count reaching validation MAE <= 0.29 kWh by round 30",
+    "aborted rounds per 30 attempts"
+  ],
+  "censoring": "No hit by round 30: keep the row and its individual modeled training horizon; leave first-hit time empty.",
+  "secondary_outcomes": [
+    "final test MAE",
+    "Jain index of successful contributions",
+    "coverage",
+    "training payload bytes"
+  ],
+  "time_scope": "Calibrated training compute and modeled link transfer and timeout; excludes validation and test."
+}

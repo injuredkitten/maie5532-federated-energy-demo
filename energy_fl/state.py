@@ -26,6 +26,21 @@ class RunStore:
         self.path=self.folder/'checkpoint.npz'
         self.journal=self.folder/'privacy_reservation.json'
 
+    def check_start(self, resume):
+        """An orphaned release may still count even if its checkpoint is lost."""
+        if self.path.exists():
+            if not resume:
+                raise ValueError('Output already contains a run; use --resume or a new output path')
+            return
+        artifacts = ('privacy_reservation.json', 'privacy_reservation.json.tmp',
+                     'model_fp32.npz', 'model_fp32.tmp', 'progress.json', 'progress.json.tmp',
+                     'summary.json', 'summary.json.tmp', 'config.json', 'config.json.tmp',
+                     'checkpoint.tmp')
+        if any((self.folder / name).exists() for name in artifacts):
+            raise ValueError('Run artifacts exist without a checkpoint; restore a consistent backup or use a new output directory')
+        if resume:
+            raise ValueError('No checkpoint to resume')
+
     def save(self, weights, state):
         temp=self.path.with_suffix('.tmp')
         with temp.open('wb') as f:
@@ -41,7 +56,11 @@ class RunStore:
         if self.journal.exists():
             reservation=json.loads(self.journal.read_text(encoding='utf-8'))
             if reservation['fingerprint']!=expected_fingerprint: raise ValueError('Privacy journal mismatch.')
+            if type(reservation['reserved_count']) is not int or reservation['reserved_count'] < 1:
+                raise ValueError('Invalid privacy reservation count.')
             state['privacy_releases']=max(state['privacy_releases'],reservation['reserved_count'])
+        elif state['privacy_releases'] > 0:
+            raise ValueError('Private checkpoint is missing its privacy reservation journal.')
         return weights,state
 
     def reserve(self, count, run_fingerprint):

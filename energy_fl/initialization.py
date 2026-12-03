@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import numpy as np
 from engine import PARAMETERS, flatten, initial_model, load_clients, train, score
+from .manifest import checked_household_ids
 from .state import atomic_json
 
 
@@ -15,9 +16,11 @@ def load_public_model(path, federation_manifest):
         raise ValueError('Initializer must have public pretraining provenance')
     if hashlib.sha256(path.read_bytes()).hexdigest()!=info['model_sha256']:
         raise ValueError('Public initializer checksum mismatch')
-    private_ids={c['id'] for c in federation_manifest['clients']}
-    public_ids=set(info['household_ids'])
-    if not public_ids or private_ids & public_ids:
+    private_ids = checked_household_ids([c['id'] for c in federation_manifest['clients']])
+    public_ids = checked_household_ids(info['household_ids'])
+    if not public_ids:
+        raise ValueError('Public pretraining requires at least one household')
+    if private_ids & public_ids:
         raise ValueError('Public pretraining and federated households overlap')
     if info['dataset']!=federation_manifest['dataset']:
         raise ValueError('Household namespaces differ; inspect initializer provenance')
@@ -31,7 +34,13 @@ def load_public_model(path, federation_manifest):
 def pretrain(data, exclude_manifest, output, epochs=60, seed=2026):
     clients,manifest=load_clients(data)
     excluded=json.loads(Path(exclude_manifest).read_text(encoding='utf-8'))
-    if {c.id for c in clients}&{c['id'] for c in excluded['clients']}:
+    public_ids = checked_household_ids([c.id for c in clients])
+    excluded_ids = checked_household_ids([c['id'] for c in excluded['clients']])
+    if not public_ids:
+        raise ValueError('Public pretraining requires at least one household')
+    if manifest['dataset'] != excluded['dataset']:
+        raise ValueError('Household namespaces differ; inspect exclusion manifest')
+    if public_ids & excluded_ids:
         raise ValueError('Public training households overlap with federation')
     x=np.concatenate([c.splits['train']['x'] for c in clients])
     y=np.concatenate([c.splits['train']['y'] for c in clients])

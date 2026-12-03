@@ -14,14 +14,17 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $python = Join-Path $PSScriptRoot '.venv/Scripts/python.exe'
-if (-not (Test-Path -LiteralPath $python)) {
-    throw 'Create .venv and install requirements-system.txt first (see README).'
-}
 if ($Private) {
     if (-not $PSBoundParameters.ContainsKey('Sigma')) { $Sigma = 4 }
+    if ($Sigma -le 0 -or [double]::IsNaN($Sigma) -or [double]::IsInfinity($Sigma)) {
+        throw 'Private training requires a finite, positive -Sigma.'
+    }
     if (-not $PSBoundParameters.ContainsKey('Clip')) { $Clip = 0.001 }
     if (-not $PSBoundParameters.ContainsKey('Policy')) { $Policy = 'resource' }
     if (-not $InitialModel) { $InitialModel = 'artifacts/public_init.npz' }
+}
+if (-not (Test-Path -LiteralPath $python)) {
+    throw 'Create .venv and install requirements-system.txt first (see README).'
 }
 $runArgs = @('-m','energy_fl.runner','--backend',$Backend,'--workers','1',
              '--rounds',"$Rounds",'--output',$Output,'--sigma',"$Sigma",'--clip',"$Clip",'--policy',$Policy)
