@@ -4,9 +4,20 @@ MAIE 5532 · CAO Jun (21342592) / ZHOU Guanxu (21313412)
 
 30 户真实 Ausgrid 数据的家庭用电预测系统：真实 Flower SecAgg+、可选中央差分隐私、资源与公平调度、断点恢复、实时监控和 CUDA 训练。采用单机多进程仿真，设备性能和网络仍为模拟配置。
 
-本仓库包含 **ZHOU Guanxu 的系统实现部分**。在 30 户和三个配对种子的仿真中，设备档位轮换相对均匀抽样，达到验证 MAE ≤ 0.29 kWh 的平均耗时缩短 **28.53%**（仅训练）或 **26.21%**（训练加每轮验证通信）。后一口径仍未计入验证推理和真实网络延迟。测试 MAE 变化为 **−0.17%**。[验证通信复核](docs/VALIDATION_TIMING.md)
+在 30 户和三个配对种子的仿真中，设备档位轮换相对均匀抽样，达到验证 MAE ≤ 0.29 kWh 的平均耗时缩短 **28.53%**（仅训练）或 **26.21%**（训练加每轮验证通信）。后一口径仍未计入验证推理和真实网络延迟。测试 MAE 变化为 **−0.17%**。[验证通信复核](docs/VALIDATION_TIMING.md)
 
 另外 18 次掉线实验中，25% 掉线时两种策略均在三个种子上达标。45% 掉线时，档位轮换仅有一个种子达标，均匀抽样均未达标。隐私实验中，公开预训练和小幅裁剪使 DP 模型 MAE 从 **0.6667 降至 0.3698**，固定配置运行 ε≈6.84，单独公开模型为 0.3692。[掉线压力测试](docs/DROPOUT_STUDY.md) · [调度与 DP 消融](docs/IMPROVEMENTS.md)
+
+## 用已发布的模型预测一天的用电
+
+整数推理模型占 3,443 字节，FP32 占 10,212 字节。三个冻结训练种子上，量化后的测试 MAE 平均相对变化为 −0.028%。低档设备默认加载 INT8，中高档使用 FP32。部署评估使用公开 Ausgrid 数据上的无 DP 噪声模型。[精度、延迟与内存实测](docs/DEPLOYMENT.md)
+
+在下列命令中使用同一 Python 3.12 环境。从仓库根目录运行即可查看公开住户第一个测试日的 24 个逐小时 kWh 预测。模型与数据均已随仓库发布。
+
+```powershell
+python -m pip install -r requirements-deployment.txt
+python -m energy_fl.forecast --profile low --household 1
+```
 
 ## 运行与实时监控
 
@@ -112,4 +123,4 @@ DP 噪声来自 OS 随机源，相同种子不会逐位复现；公开离线效�
 
 `energy_fl/` 是新版系统；`system_runs/`、`benchmark_runs/`、`.venv/` 和训练 checkpoint 均忽略上传。`evidence/` 保留第一轮结果，`evidence_v3/` 保留第二轮结果，`artifacts/` 仅包含公开数据训练的初始化模型与来源说明，无需云账号或付费服务。
 
-CAO 的模型/部署工作通过共同 FP32 参数布局接入。真正 INT8 推理和团队最终报告仍需整合；旧版 INT8 只是压缩存储。原 CPU demo 继续由 `run_demo.py` / `start.ps1` 运行，`results/dashboard.html` 是旧版离线回放，说明存档于 [DEMO_V1.md](docs/DEMO_V1.md)。框架和算法引用见 [PRIVACY.md](docs/PRIVACY.md)。未修改原 proposal 或只读项目资料。
+ZHOU 已接手原分工中的模型部署和质量评估，使用共同 FP32 参数布局接入版本化的推理模型。原 CPU demo 继续由 `run_demo.py` / `start.ps1` 运行，`results/dashboard.html` 是旧版离线回放。[旧版说明](docs/DEMO_V1.md) · [隐私说明与引用](docs/PRIVACY.md)

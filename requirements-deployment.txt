@@ -1,0 +1,3 @@
+-r requirements-system.txt
+onnx==1.17.0
+onnxruntime==1.21.1

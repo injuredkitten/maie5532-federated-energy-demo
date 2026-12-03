@@ -1,0 +1,58 @@
+{
+  "method": "Same calibration and quantizer for three existing cohort seeds. Seed 201 is the fixed deployment example. Identical public test split for all seeds.",
+  "rows": [
+    {
+      "seed": 201,
+      "model_version": 28,
+      "fp32": {
+        "bytes": 10212,
+        "val": 0.25840571423371633,
+        "test": 0.37878128613034884
+      },
+      "int8": {
+        "bytes": 3443,
+        "val": 0.2583808893958727,
+        "test": 0.3786055281758308
+      },
+      "size_ratio": 2.966018007551554,
+      "validation_gate_passed": true,
+      "test_mae_change_pct": -0.046400907582733186
+    },
+    {
+      "seed": 202,
+      "model_version": 30,
+      "fp32": {
+        "bytes": 10212,
+        "val": 0.2500566398104032,
+        "test": 0.3799571365118027
+      },
+      "int8": {
+        "bytes": 3443,
+        "val": 0.2499910185734431,
+        "test": 0.37991948823134103
+      },
+      "size_ratio": 2.966018007551554,
+      "validation_gate_passed": true,
+      "test_mae_change_pct": -0.009908559898963443
+    },
+    {
+      "seed": 203,
+      "model_version": 30,
+      "fp32": {
+        "bytes": 10212,
+        "val": 0.25584629848599433,
+        "test": 0.3814701428016027
+      },
+      "int8": {
+        "bytes": 3443,
+        "val": 0.2556915963689486,
+        "test": 0.38136473496754963
+      },
+      "size_ratio": 2.966018007551554,
+      "validation_gate_passed": true,
+      "test_mae_change_pct": -0.02763200109946462
+    }
+  ],
+  "mean_paired_test_mae_change_pct": -0.02798048952705375,
+  "sd_paired_test_mae_change_pct": 0.018248669622917896
+}

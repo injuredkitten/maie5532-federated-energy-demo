@@ -69,4 +69,4 @@ python -m energy_fl.benchmark --output benchmark_runs/new-study --evidence new_e
 ```
 
 要比较另一批结果，请使用新目录，保留原 evidence；DP 评估会有随机变化。所有训练 checkpoint 存在本机忽略目录，不上传客户端私有状态。
-现有 INT8 只压缩存储。真正整数推理、量化部署性能和更大模型属于后续模型/部署整合，本报告不把旧 demo 的存储缩小当作新系统的部署成果。
+本轮实验使用的旧版 INT8 文件只压缩存储。后续同一能源模型的整数推理、CPU 延迟、内存和误差见[部署实验](DEPLOYMENT.md)。
