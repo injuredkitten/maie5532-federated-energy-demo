@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Energy FL · Live training monitor">Energy FL · 实时训练监控</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,"Microsoft YaHei",sans-serif;background:#0a121f;color:#e7eef7}*{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:34px 24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:29px;margin:10px 0}h2{font-size:17px;margin:0 0 20px}p{color:#a8b7cb;line-height:1.7}small{color:#a8b7cb}.tag{color:#5ee0bc;font-size:12px;letter-spacing:2px}.status{border:1px solid #385574;padding:9px 15px;border-radius:30px;color:#82dec7;white-space:nowrap}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0}.card,.panel{background:#111f31;border:1px solid #24364f;border-radius:14px;padding:22px}.value{font-size:31px;font-weight:650;margin:10px 0}.unit{font-size:12px;color:#a8b7cb}.row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin:16px 0}.chart{width:100%;height:250px;display:block}.bar{height:7px;border-radius:8px;background:#24354d;overflow:hidden;margin:14px 0}.bar span{display:block;height:100%;background:#5ee0bc}.kv{display:flex;justify-content:space-between;gap:16px;margin:15px 0;font-size:13px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:13px 9px;border-bottom:1px solid #26374c}th{font-weight:500;color:#a8b7cb}.ok{color:#6ee0b9}.bad{color:#ffc27d}.note{padding:12px 0;font-size:12px}.offline{color:#ffbc92}.legend{display:flex;gap:18px;font-size:12px;color:#a8b7cb;margin-top:12px}@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}header{display:block}.status{display:inline-block;margin-top:10px}main{padding:22px 15px}.value{font-size:25px}.card{padding:17px}}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.language-control{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#a8b7cb}
+.language-control select{background:#111f31;color:#e7eef7;border:1px solid #385574;border-radius:6px;font:inherit;padding:7px 8px}
+select:focus-visible{outline:2px solid #5ee0bc;outline-offset:2px}.kv strong{text-align:right}
+@media(max-width:760px){.header-actions{justify-content:flex-start;margin-top:12px}.status{margin-top:0}}
+</style>
+</head>
+<body><main>
+<header>
+  <div><div class="tag" data-en="MAIE 5532 / FEDERATED EDGE INTELLIGENCE">MAIE 5532 / 联邦边缘智能</div>
+    <h1 data-en="Federated home energy forecasting">家庭能源联邦学习</h1>
+    <small data-en="Flower SecAgg+ · Real energy data · Live training">Flower SecAgg+ · 真实能源数据 · 实时训练</small>
+  </div>
+  <div class="header-actions">
+    <label class="language-control" for="language"><span data-en="Language">语言</span>
+      <select id="language"><option lang="zh-CN" value="zh-CN">中文</option><option lang="en" value="en">English</option></select>
+    </label>
+    <span id="status" class="status" role="status">正在连接…</span>
+  </div>
+</header>
+<p id="subtitle"></p>
+<section class="cards">
+  <div class="card"><small data-en="Completed rounds">已完成轮次</small><div class="value" id="round">—</div><div class="unit" id="version"></div></div>
+  <div class="card"><small data-en="Validation MAE">验证集 MAE</small><div class="value" id="mae">—</div><div class="unit" data-en="kWh · Equal household weighting">kWh · 各户等权平均</div></div>
+  <div class="card"><small data-en="Training and evaluation traffic">训练与评估通信</small><div class="value" id="bytes">—</div><div class="unit" data-en="Flower protobuf payload · MiB">Flower protobuf 载荷 · MiB</div></div>
+  <div class="card"><small data-en="Total modeled edge time">模拟边缘总耗时</small><div class="value" id="time">—</div><div class="unit" data-en="Seconds · CPU calibration and link model">秒 · CPU 校准与带宽模型</div></div>
+</section>
+<section class="row">
+  <div class="panel"><h2 id="chartTitle"></h2>
+    <canvas class="chart" id="chart" role="img" aria-labelledby="chartTitle"></canvas>
+    <div class="legend"><span id="legend"></span><span data-en="Chronological split · 24-hour forecast">时间序列切分 · 未来 24 小时预测</span></div>
+  </div>
+  <div class="panel"><h2 data-en="Privacy and participation">隐私与参与</h2>
+    <div class="kv"><span data-en="Secure aggregation">安全聚合</span><strong id="secure">—</strong></div>
+    <div class="kv"><span data-en="Privacy ε spent / limit">隐私预算 ε / 上限</span><strong id="epsilon">—</strong></div>
+    <div class="bar" aria-hidden="true"><span id="budget" style="width:0"></span></div>
+    <div class="kv"><span data-en="Participation coverage">成功参与覆盖率</span><strong id="coverage">—</strong></div>
+    <div class="kv"><span data-en="Jain’s participation index">参与次数 Jain 指数</span><strong id="fairness">—</strong></div>
+    <div class="kv"><span data-en="Model initialization">初始化方式</span><strong id="initialization">—</strong></div>
+    <div class="kv"><span data-en="Training backend">训练后端</span><strong id="backend">—</strong></div>
+    <p class="note" id="privacyNote"></p>
+  </div>
+</section>
+<section class="panel"><h2 data-en="Last 20 rounds">最近 20 轮</h2>
+  <div class="table-wrap"><table><thead><tr>
+    <th data-en="Round">轮次</th><th data-en="Commit status">提交状态</th>
+    <th data-en="Contributed / selected">成功 / 选中</th><th data-en="Validation MAE">验证 MAE</th>
+    <th data-en="Training payload (KiB)">训练载荷 KiB</th>
+    <th data-en="Measured time (s)">实际计算秒</th><th data-en="Modeled edge time (s)">模拟边缘秒</th>
+  </tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<p class="note" data-en="This single-host simulation runs the cryptographic protocol and models compute, bandwidth, availability and dropout. DP protects released models and assumes honest clients and a trusted server that adds noise. The server can see the recovered aggregate before noise is added. GPU timings describe training on this host.">本系统在单台主机上执行密码协议，模拟各户算力、带宽、在线和掉线。DP 保护已发布模型，依赖诚实客户端和可信加噪服务器。服务器能看到加噪前的聚合量。GPU 耗时反映本机训练性能。</p>
+<small id="updated">—</small>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const languageKey = 'energy-fl-language';
+const supported = value => value === 'zh-CN' || value === 'en';
+const staticLabels = Array.from(document.querySelectorAll('[data-en]'), node => [node, node.textContent]);
+const requested = new URL(location.href).searchParams.get('lang');
+let language = 'zh-CN';
+try {
+  const saved = localStorage.getItem(languageKey);
+  if (supported(saved)) language = saved;
+} catch {}
+if (supported(requested)) language = requested;
+let latest = null;
+let disconnected = false;
+const pick = (zh, en) => language === 'en' ? en : zh;
+const numberFormats = new Map();
+function number(value, digits = 0) {
+  if (!Number.isFinite(value)) return '—';
+  if (!numberFormats.has(digits)) {
+    numberFormats.set(digits, new Intl.NumberFormat(language, {
+      minimumFractionDigits: digits, maximumFractionDigits: digits
+    }));
+  }
+  return numberFormats.get(digits).format(value);
+}
+const roundName = n => pick('第 ' + number(n) + ' 轮', 'Round ' + number(n));
+const policies = {
+  uniform: ['均匀随机调度', 'Uniform random sampling'],
+  resource: ['旧版资源调度', 'Resource scheduling'],
+  cohort: ['设备档位轮换', 'Rotating device tiers'],
+  cohort_matched_uniform: ['等人数随机对照', 'Count-matched random sampling']
+};
+const states = {
+  initializing: ['初始化客户端', 'Initializing clients'],
+  training: ['正在训练', 'Training'],
+  running: ['正在训练', 'Training'],
+  completed: ['训练完成', 'Training complete'],
+  paused_at_boundary: ['已保存断点', 'Checkpoint saved'],
+  privacy_budget_exhausted: ['达到隐私预算', 'Privacy budget reached'],
+  interrupted_resume_available: ['已中断 · 可恢复', 'Interrupted · Resume available'],
+  waiting_for_training: ['等待训练启动', 'Waiting for training']
+};
+
+function drawChart(history, privateRun) {
+  const canvas = el('chart'), bounds = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  const w = bounds.width, h = bounds.height, padding = 40;
+  canvas.width = w * ratio;
+  canvas.height = h * ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = '#a8b7cb';
+  const points = history.map((row, index) => ({
+    round: row.round ?? index + 1, value: privateRun ? row.survivors : row.validation?.mae
+  })).filter(point => Number.isFinite(point.value));
+  if (!points.length) {
+    ctx.fillText(pick('等待首轮结果', 'Waiting for round results'), padding, h / 2);
+    return;
+  }
+  const values = points.map(p => p.value);
+  let lo = Math.min(...values), hi = Math.max(...values);
+  const margin = (hi - lo || (privateRun ? 1 : .05)) * .15;
+  lo -= margin;
+  hi += margin;
+  for (let i = 0; i < 4; i++) {
+    const y = padding + (h - 2 * padding) * i / 3;
+    ctx.strokeStyle = '#26374c';
+    ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(w - 12, y); ctx.stroke();
+    ctx.fillText(number(hi - (hi - lo) * i / 3, privateRun ? 0 : 3), 0, y + 4);
+  }
+  const first = points[0].round, last = points.at(-1).round;
+  ctx.strokeStyle = ctx.fillStyle = '#5ee0bc';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((point, i) => {
+    const x = padding + (point.round - first) * (w - padding - 12) / Math.max(last - first, 1);
+    const y = h - padding - (point.value - lo) * (h - 2 * padding) / (hi - lo);
+    if (points.length === 1) ctx.arc(x, y, 2, 0, Math.PI * 2);
+    else if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#a8b7cb';
+  ctx.fillText(roundName(first), padding, h - 8);
+  if (last !== first) {
+    ctx.textAlign = 'right';
+    ctx.fillText(roundName(last), w - 12, h - 8);
+  }
+}
+
+function render() {
+  const d = latest || {}, history = d.history || [];
+  const privateRun = d.private === true;
+  const stateLabel = states[d.status];
+  const connectionText = disconnected
+    ? (latest ? pick('连接中断 · 保留上次结果', 'Disconnected · Showing last update') : pick('连接中断 · 正在重试', 'Disconnected · Retrying'))
+    : stateLabel ? pick(...stateLabel) : d.status || pick('正在连接…', 'Connecting…');
+  if (el('status').textContent !== connectionText) el('status').textContent = connectionText;
+  el('status').classList.toggle('offline', disconnected);
+  const policy = policies[d.policy] ? pick(...policies[d.policy]) : d.policy;
+  el('subtitle').textContent = d.households ? [
+    pick(number(d.households) + ' 户', number(d.households) + ' households'),
+    policy,
+    privateRun ? pick('DP 模式 · 隐藏未保护的精度指标', 'DP mode · Unprotected accuracy metrics hidden') :
+      pick('公开数据评估模式', 'Public-data evaluation'),
+    d.active_round ? roundName(d.active_round) : null
+  ].filter(Boolean).join(' · ') : pick('每秒读取一次本机训练状态。', 'Checking local training status every second.');
+  el('round').textContent = d.round == null ? '—' : number(d.round) + ' / ' + number(d.rounds);
+  el('version').textContent = d.version == null ? pick('等待训练', 'Waiting for training') :
+    pick('已提交模型版本 ', 'Committed model version ') + number(d.version);
+  el('mae').textContent = privateRun ? pick('已隐藏', 'Hidden') : number(history.at(-1)?.validation?.mae, 4);
+  el('bytes').textContent = number(d.wire_bytes / 1048576, 2);
+  el('time').textContent = number(d.simulated_seconds, 2);
+  el('secure').textContent = d.secure == null ? '—' : d.secure ? pick('SecAgg+ 已启用', 'SecAgg+ enabled') : pick('未启用', 'Off');
+  el('epsilon').textContent = d.private == null ? '—' : privateRun ?
+    number(d.epsilon, 2) + ' / ' + number(d.epsilon_budget, 1) : pick('未启用 DP', 'DP off');
+  el('budget').style.width = (privateRun && d.epsilon_budget > 0 ? Math.min(100, 100 * d.epsilon / d.epsilon_budget) : 0) + '%';
+  el('coverage').textContent = d.fairness?.coverage == null ? '—' : d.fairness.coverage.toLocaleString(language, {style: 'percent'});
+  el('fairness').textContent = number(d.fairness?.jain_index, 3);
+  el('backend').textContent = d.backend || '—';
+  el('initialization').textContent = d.initialization == null ? '—' : d.initialization === 'disjoint_public' ?
+    pick('不重叠公开家庭预训练', 'Pretrained on separate public households') : pick('随机初始化', 'Random initialization');
+  if (d.private == null) {
+    el('privacyNote').textContent = pick('安全聚合保护单户更新。DP 模式另对聚合结果加噪并计算预算。',
+      'Secure aggregation protects household updates. DP mode adds noise to the aggregate and tracks the privacy budget.');
+  } else if (privateRun) {
+    const delta = d.delta?.toLocaleString(language, {maximumSignificantDigits: 5}) ?? '—';
+    const count = number(d.privacy_releases);
+    el('privacyNote').textContent = pick('δ = ' + delta + '，已计费 ' + count + ' 次发布。未使用采样放大。',
+      'δ = ' + delta + ' · Accounted releases: ' + count + '. No sampling amplification.');
+  } else {
+    el('privacyNote').textContent = pick('当前未使用差分隐私。精度指标仅适用于公开 Ausgrid 基准实验。',
+      'Differential privacy is off. Accuracy metrics apply to the public Ausgrid benchmark.');
+  }
+  el('chartTitle').textContent = privateRun ? pick('每轮成功参与户数', 'Contributing households per round') :
+    pick('验证误差随轮次变化', 'Validation error by round');
+  el('legend').textContent = '● ' + (privateRun ? pick('成功参与户数', 'Contributing households') : pick('验证集 MAE', 'Validation MAE'));
+  el('rows').replaceChildren(...history.slice(-20).reverse().map(row => {
+    const tr = document.createElement('tr');
+    const values = [number(row.round), row.committed ? pick('已提交', 'Committed') : pick('安全中止', 'Safely aborted'),
+      number(row.survivors) + ' / ' + number(row.selected), privateRun ? '—' : number(row.validation?.mae, 4),
+      number(row.training_wire_bytes / 1024, 1), privateRun ? '—' : number(row.wall_seconds, 2), number(row.modeled_seconds, 2)];
+    values.forEach((value, i) => {
+      const td = document.createElement('td');
+      td.textContent = value;
+      if (i === 1) td.className = row.committed ? 'ok' : 'bad';
+      tr.append(td);
+    });
+    return tr;
+  }));
+  el('updated').textContent = d.updated_unix ?
+    pick('状态更新时间：', 'Last updated: ') + new Date(d.updated_unix * 1000).toLocaleString(language) :
+    pick('等待更新', 'Awaiting update');
+  drawChart(history, privateRun);
+}
+
+function applyLanguage() {
+  document.documentElement.lang = language;
+  el('language').value = language;
+  numberFormats.clear();
+  staticLabels.forEach(([node, zh]) => { node.textContent = pick(zh, node.dataset.en); });
+  render();
+}
+el('language').addEventListener('change', event => {
+  const selected = event.target.value;
+  if (!supported(selected)) return;
+  language = selected;
+  try { localStorage.setItem(languageKey, language); } catch {}
+  try {
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', language);
+      history.replaceState(null, '', url);
+    }
+  } catch {}
+  applyLanguage();
+});
+async function poll() {
+  try {
+    const response = await fetch('/api/status', {cache: 'no-store'});
+    if (!response.ok) throw Error('status');
+    latest = await response.json();
+    disconnected = false;
+  } catch {
+    disconnected = true;
+  }
+  render();
+  setTimeout(poll, 1000);
+}
+addEventListener('resize', () => drawChart(latest?.history || [], latest?.private));
+applyLanguage();
+poll();
+</script>
+</body>
+</html>

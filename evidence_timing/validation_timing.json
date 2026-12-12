@@ -1,0 +1,298 @@
+{
+  "scope": "Post-hoc timing sensitivity on frozen public 30-household curves. Per round: original training time + validation network time. Independent parallel links, serial down/up per client, all clients respond. No validation compute, network latency, server bottleneck, protocol headers below protobuf or disk I/O.",
+  "source_sha256_lf": {
+    "evidence_v3/learning_curves.json": "4e42400eafea68ca2ccdb7c904bc112ba2c8918003663ab698c5314bfd31f803",
+    "evidence_v3/evaluation_rows.json": "77e0ffe0a38cbe850d2c75ae3edc6df107783689716bcdf313c1254f339f3ef0",
+    "evidence_v3/evaluation_design.json": "034e22fa72d8e23a39693bf2c2607bb4b4df96b76954b8c33b057230f27ad1e2",
+    "data30/manifest.json": "29e1b38772cbb4aeb08795ef733cae20d6a8de217cf03a819a9ef1edf36cfa81"
+  },
+  "target_mae_kwh": 0.29,
+  "stage_probe": {
+    "validation_clients": [
+      {
+        "node": 1,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 2,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 3,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 4,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 5,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 6,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 7,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 8,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 9,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 10,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 11,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 12,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 13,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 14,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 15,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 16,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 17,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 18,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 19,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 20,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 21,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 22,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 23,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 24,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 25,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 26,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 27,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      },
+      {
+        "node": 28,
+        "mbps": 1.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.08424
+      },
+      {
+        "node": 29,
+        "mbps": 5.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.016848
+      },
+      {
+        "node": 30,
+        "mbps": 20.0,
+        "down": 10248,
+        "up": 282,
+        "link_seconds": 0.004212
+      }
+    ],
+    "validation_bytes": 315900,
+    "final_test_bytes": 315930,
+    "validation_network_seconds": 0.08424
+  },
+  "runs": [
+    {
+      "seed": 201,
+      "method": "uniform",
+      "round": 14,
+      "training_seconds": 16.16476680086469,
+      "validation_network_seconds": 1.17936,
+      "combined_seconds": 17.34412680086469
+    },
+    {
+      "seed": 201,
+      "method": "cohort",
+      "round": 15,
+      "training_seconds": 11.071189101224979,
+      "validation_network_seconds": 1.2635999999999998,
+      "combined_seconds": 12.33478910122498
+    },
+    {
+      "seed": 202,
+      "method": "uniform",
+      "round": 10,
+      "training_seconds": 9.73231200115292,
+      "validation_network_seconds": 0.8423999999999999,
+      "combined_seconds": 10.57471200115292
+    },
+    {
+      "seed": 202,
+      "method": "cohort",
+      "round": 10,
+      "training_seconds": 7.2884601007926335,
+      "validation_network_seconds": 0.8423999999999999,
+      "combined_seconds": 8.130860100792633
+    },
+    {
+      "seed": 203,
+      "method": "uniform",
+      "round": 15,
+      "training_seconds": 14.374389601729382,
+      "validation_network_seconds": 1.2635999999999998,
+      "combined_seconds": 15.637989601729382
+    },
+    {
+      "seed": 203,
+      "method": "cohort",
+      "round": 15,
+      "training_seconds": 10.209507001297036,
+      "validation_network_seconds": 1.2635999999999998,
+      "combined_seconds": 11.473107001297036
+    }
+  ],
+  "pairs": [
+    {
+      "seed": 201,
+      "training_seconds_reduction_pct": 31.51036920227791,
+      "combined_seconds_reduction_pct": 28.882040342267157
+    },
+    {
+      "seed": 202,
+      "training_seconds_reduction_pct": 25.110702370318382,
+      "combined_seconds_reduction_pct": 23.110340027168995
+    },
+    {
+      "seed": 203,
+      "training_seconds_reduction_pct": 28.974326672843688,
+      "combined_seconds_reduction_pct": 26.63310762127479
+    }
+  ],
+  "mean_paired": {
+    "training_seconds_reduction_pct": 28.53179941514666,
+    "combined_seconds_reduction_pct": 26.208495996903647
+  }
+}

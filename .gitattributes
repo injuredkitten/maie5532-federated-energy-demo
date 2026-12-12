@@ -4,5 +4,6 @@
 *.html text eol=lf
 *.json text eol=lf
 *.npz binary
+*.onnx binary
 *.pdf binary
 *.jpg binary

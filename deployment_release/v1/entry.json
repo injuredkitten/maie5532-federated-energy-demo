@@ -1,0 +1,21 @@
+{
+  "version": "v1",
+  "variants": {
+    "fp32": {
+      "file": "v1/model_fp32.onnx",
+      "sha256": "54b3956d422d14e04cfabcd034a5e52464cdf85b7f9e3ce69a3755b0f78c83c4",
+      "size_bytes": 10212,
+      "p95_ms": 0.0176,
+      "memory_mib": 52.40234375,
+      "validation_mae": 0.25840571423371633
+    },
+    "int8": {
+      "file": "v1/model_int8.onnx",
+      "sha256": "683d06440edde7241fb1550ea6c801790e8d8067e717183e4f49c7f8b9a6062a",
+      "size_bytes": 3443,
+      "p95_ms": 0.025909999999999992,
+      "memory_mib": 52.61328125,
+      "validation_mae": 0.2583808893958727
+    }
+  }
+}
